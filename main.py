@@ -31,20 +31,26 @@ symptoms_list_processed = {symptom.replace('_', ' ').lower(): value for symptom,
 
 # Here we created a function (information) to extract information from all the datasets
 
+def _norm_text(text):
+    return " ".join(str(text).strip().split()).lower()
+
 def information(predicted_dis):
-    disease_desciption = description[description['Disease'] == predicted_dis]['Description']
+    predicted_norm = _norm_text(predicted_dis)
+
+    disease_desciption = description[description['Disease'].map(_norm_text) == predicted_norm]['Description']
     disease_desciption = " ".join([w for w in disease_desciption])
 
-    disease_precautions = precautions[precautions['Disease'] == predicted_dis][['Precaution_1', 'Precaution_2', 'Precaution_3', 'Precaution_4']]
-    disease_precautions = [col for col in disease_precautions.values]
+    disease_precautions = precautions[precautions['Disease'].map(_norm_text) == predicted_norm][['Precaution_1', 'Precaution_2', 'Precaution_3', 'Precaution_4']]
+    disease_precautions = list(disease_precautions.values)
 
-    disease_medications = medications[medications['Disease'] == predicted_dis]['Medication']
-    disease_medications = [med for med in disease_medications.values]
+    disease_medications = medications[medications['Disease'].map(_norm_text) == predicted_norm]['Medication']
+    disease_medications = list(disease_medications.values)
 
-    disease_diet = diets[diets['Disease'] == predicted_dis]['Diet']
-    disease_diet = [die for die in disease_diet.values]
+    disease_diet = diets[diets['Disease'].map(_norm_text) == predicted_norm]['Diet']
+    disease_diet = list(disease_diet.values)
 
-    disease_workout = workout[workout['disease'] == predicted_dis] ['workout']
+    disease_workout = workout[workout['Disease'].map(_norm_text) == predicted_norm]['workout']
+    disease_workout = list(disease_workout.values)
 
 
     return disease_desciption, disease_precautions, disease_medications, disease_diet, disease_workout
@@ -93,23 +99,17 @@ def home():
             predicted_disease = predicted_value(corrected_symptoms)
             dis_des, precautions, medications, rec_diet, workout = information(predicted_disease)
 
-            my_precautions = []
-            for i in precautions[0]:
-                my_precautions.append(i)
+            my_precautions = list(precautions[0]) if precautions else []
             
             #converting the string into a list format before returning to the frontend
-            medication_list = ast.literal_eval(medications[0])
-            medications = []
-            for item in medication_list:
-                medications.append(item)
+            medications_list = ast.literal_eval(medications[0]) if medications else []
+            medications = list(medications_list)
             
-            diet_list = ast.literal_eval(rec_diet[0])
-            rec_diet = []
-            for item in diet_list:
-                rec_diet.append(item)
+            diet_list = ast.literal_eval(rec_diet[0]) if rec_diet else []
+            rec_diet = list(diet_list)
             return render_template('index.html', symptoms=corrected_symptoms, predicted_disease=predicted_disease, dis_des=dis_des,
-                                   my_precautions=my_precautions, medications=medications, my_diet=rec_diet,
-                                   workout=workout)
+                                    my_precautions=my_precautions, medications=medications, my_diet=rec_diet,
+                                    workout=workout)
 
     return render_template('index.html')
 
